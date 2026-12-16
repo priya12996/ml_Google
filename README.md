@@ -7,9 +7,7 @@ actually predict the fare, and training a linear regression model — now with a
 
 ## 🎯 Live demo — Taxi Fare Estimator
 
-<!-- Deploy: import this repo in Vercel (framework preset: Other, no build command).
-     Replace this line with the deployed URL once live. -->
-**Demo:** _deploying on Vercel — link will be added here_ (or open `index.html` locally, no build step).
+**Demo:** 🟢 [mlgoogle.vercel.app](https://mlgoogle.vercel.app) (or open `index.html` locally, no build step).
 
 Enter trip distance (miles) and duration (minutes) and the page estimates the meter
 fare with a full breakdown of base fare vs. distance vs. time charges.
