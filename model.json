@@ -1,0 +1,29 @@
+{
+  "model": "ordinary least squares linear regression",
+  "label": "FARE (USD)",
+  "features": [
+    "TRIP_MILES",
+    "TRIP_MINUTES (= TRIP_SECONDS / 60)"
+  ],
+  "formula": "fare_usd = 3.8413 + 2.0215 * miles + 0.1503 * minutes",
+  "coefficients": {
+    "intercept_usd": 3.8413,
+    "per_mile_usd": 2.0215,
+    "per_minute_usd": 0.1503
+  },
+  "training_data": {
+    "source": "Google ML Crash Course Chicago taxi training set",
+    "url": "https://download.mlcc.google.com/mledu-datasets/chicago_taxi_train.csv",
+    "rows_used": 31694,
+    "filters": "miles>0, seconds>0, fare>0, miles<=100, seconds<=86400, fare<=500"
+  },
+  "holdout_evaluation": {
+    "split": "80/20, shuffled with seed 42, model refit on the 80% only",
+    "test_mae_usd": 1.1342,
+    "test_rmse_usd": 3.0845,
+    "test_r2": 0.9675,
+    "miles_only_test_mae_usd": 1.5032,
+    "miles_only_test_r2": 0.9621
+  },
+  "note": "Shipped coefficients are refit on all 31,694 usable rows. Excludes tips, tolls and extras. Reproduce with: python3 train_model.py"
+}

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chicago Taxi Fare Estimator — ML Crash Course Project</title>
+<meta name="description" content="Estimate a Chicago taxi fare from trip distance and duration with a linear regression model trained on Google's ML Crash Course Chicago taxi dataset.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="card">
+  <header>
+    <p class="eyebrow">Google ML Crash Course · Linear Regression</p>
+    <h1>🚕 Chicago Taxi Fare Estimator</h1>
+    <p class="sub">A linear regression model trained on <strong>31,694</strong> real Chicago taxi trips
+    predicts the meter fare from just two things: how far you go and how long it takes.</p>
+  </header>
+
+  <section class="inputs" aria-label="Trip details">
+    <label>Trip distance (miles)
+      <input id="miles" type="number" min="0" max="100" step="0.1" value="5.9" inputmode="decimal">
+    </label>
+    <label>Trip duration (minutes)
+      <input id="minutes" type="number" min="0" max="300" step="1" value="18" inputmode="decimal">
+    </label>
+    <div class="presets">
+      <span>Try:</span>
+      <button type="button" data-miles="1.2" data-minutes="6">Short hop</button>
+      <button type="button" data-miles="5.9" data-minutes="18">Median trip</button>
+      <button type="button" data-miles="15" data-minutes="35">Airport-ish</button>
+      <button type="button" data-miles="8" data-minutes="55">Stuck in traffic</button>
+    </div>
+    <p id="error" class="error" role="alert" hidden></p>
+    <p id="warning" class="warning" hidden></p>
+  </section>
+
+  <section class="result" aria-live="polite">
+    <p class="result-label">Estimated fare</p>
+    <p class="fare" id="fare">$—</p>
+    <div class="breakdown">
+      <div class="row"><span>Base fare (intercept)</span><strong id="baseAmt">—</strong></div>
+      <div class="bar"><div id="baseBar" class="fill base"></div></div>
+      <div class="row"><span id="milesLabel">Distance</span><strong id="milesAmt">—</strong></div>
+      <div class="bar"><div id="milesBar" class="fill miles"></div></div>
+      <div class="row"><span id="minutesLabel">Time</span><strong id="minutesAmt">—</strong></div>
+      <div class="bar"><div id="minutesBar" class="fill minutes"></div></div>
+    </div>
+    <p class="formula" id="formula"></p>
+    <p class="note">Meter fare only — tips, tolls and extras are not included, matching the
+    <code>FARE</code> label in the training data. Typical error on unseen trips: about <strong>±$1.13</strong> (hold-out MAE).</p>
+  </section>
+
+  <section class="model-card">
+    <h2>How the model was trained</h2>
+    <ul>
+      <li><strong>Data:</strong> <a href="https://download.mlcc.google.com/mledu-datasets/chicago_taxi_train.csv">MLCC Chicago taxi training set</a> (31,694 usable trips after basic sanity filters).</li>
+      <li><strong>Features:</strong> <code>TRIP_MILES</code> and trip minutes (<code>TRIP_SECONDS / 60</code>) — the two features most correlated with <code>FARE</code> in the notebook's correlation matrix.</li>
+      <li><strong>Model:</strong> ordinary least squares linear regression, fit offline by <code>train_model.py</code> (Python standard library only — no TensorFlow in the deploy path).</li>
+      <li><strong>Hold-out score (20% unseen):</strong> MAE $1.13 · RMSE $3.08 · R² 0.968. Adding trip time improved MAE from $1.50 (miles only) to $1.13.</li>
+      <li><strong>Limits:</strong> trained on 2022 Chicago trips; very long, very slow, or out-of-city trips will extrapolate poorly.</li>
+    </ul>
+    <p>Notebook: <a href="https://github.com/priya12996/ml_Google/blob/main/prac.ipynb">prac.ipynb</a> ·
+    Course: <a href="https://developers.google.com/machine-learning/crash-course">Google Machine Learning Crash Course</a></p>
+  </section>
+  <footer>Built by Priya Bharti · Static page, no build step · Coefficients in <code>model.json</code></footer>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
