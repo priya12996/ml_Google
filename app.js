@@ -27,6 +27,8 @@ function estimate() {
   if (message) {
     $("fare").textContent = "$—";
     warning.hidden = true;
+    const st = $("api-status");
+    if (st) st.textContent = "Fix the input above to see an estimate.";
     return;
   }
 
@@ -54,6 +56,40 @@ function estimate() {
   else if (miles > 30 || minutes > 90) warn = "Longer than 95% of training trips, so treat this as a rough extrapolation.";
   warning.hidden = !warn;
   warning.textContent = warn;
+  verifyWithApi(miles, minutes, total);
+}
+
+/* Serverless mirror check: JS renders instantly; /api/fare (same
+   coefficients) confirms. Any failure keeps the JS estimate, labelled. */
+let apiTimer = null, apiSeq = 0;
+function verifyWithApi(miles, minutes, localTotal) {
+  const status = $("api-status");
+  if (!status || !window.fetch) return;
+  const seq = ++apiSeq;
+  clearTimeout(apiTimer);
+  apiTimer = setTimeout(() => {
+    fetch("/api/fare", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ miles, minutes })
+    }).then((r) => r.json().then((b) => ({ ok: r.ok, body: b })))
+      .then(({ ok, body }) => {
+        if (seq !== apiSeq) return;
+        if (ok && body.ok && Math.abs(body.fare_usd - localTotal) < 0.015) {
+          status.textContent = "✓ Verified by serverless /api/fare (same coefficients): " + money(body.fare_usd) + ".";
+        } else if (ok && body.ok) {
+          status.textContent = "Serverless /api/fare returned " + money(body.fare_usd) +
+            " (local JS: " + money(localTotal) + ") — showing the local estimate.";
+        } else {
+          status.textContent = "API rejected the input (" + ((body.errors || []).join("; ") || "unknown") +
+            ") — showing the local JS estimate.";
+        }
+      })
+      .catch(() => {
+        if (seq !== apiSeq) return;
+        status.textContent = "API unavailable — showing local JS estimate (identical coefficients in model.json).";
+      });
+  }, 400);
 }
 
 $("miles").addEventListener("input", estimate);

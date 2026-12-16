@@ -72,3 +72,7 @@ and no build command — it's a plain static site.
 ---
 
 By **Priya Bharti** ([@priya12996](https://github.com/priya12996)) · B.Tech CSE, graduating 2027 · Open to ML / software internships in Delhi NCR.
+
+## Fare API
+
+`POST /api/fare` with JSON `{"miles":5.9,"minutes":18}` returns the fare and breakdown from the same coefficients as `model.json`, with input validation (400/405 JSON errors). The page renders instantly from JS, verifies against the API, and labels the estimate local-only if the API is unreachable.
