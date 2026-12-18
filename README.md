@@ -9,8 +9,12 @@ actually predict the fare, and training a linear regression model — now with a
 
 **Demo:** 🟢 [mlgoogle.vercel.app](https://mlgoogle.vercel.app) (or open `index.html` locally, no build step).
 
-Enter trip distance (miles) and duration (minutes) and the page estimates the meter
-fare with a full breakdown of base fare vs. distance vs. time charges.
+Enter trip distance (miles or km — unit toggle included) and duration (minutes)
+and the page estimates the meter fare with a full breakdown of base fare vs.
+distance vs. time charges, plus a typical ±$1.13 range from the hold-out MAE.
+The estimate renders instantly in JS and is verified against the `/api/fare`
+serverless mirror (same coefficients; duplicate checks are skipped and stale
+requests aborted).
 
 ### The model
 

@@ -17,9 +17,14 @@
   </header>
 
   <section class="inputs" aria-label="Trip details">
-    <label>Trip distance (miles)
+    <label>Trip distance (<span id="unitLabel">miles</span>)
       <input id="miles" type="number" min="0" max="100" step="0.1" value="5.9" inputmode="decimal">
     </label>
+    <div class="presets" role="group" aria-label="Distance unit">
+      <span>Unit:</span>
+      <button type="button" id="unitMi" aria-pressed="true">miles</button>
+      <button type="button" id="unitKm" aria-pressed="false">km</button>
+    </div>
     <label>Trip duration (minutes)
       <input id="minutes" type="number" min="0" max="300" step="1" value="18" inputmode="decimal">
     </label>
@@ -37,6 +42,7 @@
   <section class="result" aria-live="polite">
     <p class="result-label">Estimated fare</p>
     <p class="fare" id="fare">$—</p>
+    <p class="note" id="fareRange"></p>
     <div class="breakdown">
       <div class="row"><span>Base fare (intercept)</span><strong id="baseAmt">—</strong></div>
       <div class="bar"><div id="baseBar" class="fill base"></div></div>

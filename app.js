@@ -5,9 +5,13 @@ const MODEL = { base: 3.8413, perMile: 2.0215, perMinute: 0.1503 };
 
 const $ = (id) => document.getElementById(id);
 const money = (v) => "$" + v.toFixed(2);
+const KM_PER_MILE = 1.60934;
+const HOLDOUT_MAE = 1.13; // model.json hold-out MAE, USD
+let unit = "mi"; // distance input unit; model itself is miles-based
 
 function estimate() {
-  const miles = parseFloat($("miles").value);
+  const entered = parseFloat($("miles").value);
+  const miles = unit === "km" ? entered / KM_PER_MILE : entered;
   const minutes = parseFloat($("minutes").value);
   const error = $("error");
   const warning = $("warning");
@@ -24,8 +28,11 @@ function estimate() {
   }
   error.hidden = !message;
   error.textContent = message;
+  $("miles").setAttribute("aria-invalid", message ? "true" : "false");
+  $("minutes").setAttribute("aria-invalid", message ? "true" : "false");
   if (message) {
     $("fare").textContent = "$—";
+    $("fareRange").textContent = "";
     warning.hidden = true;
     const st = $("api-status");
     if (st) st.textContent = "Fix the input above to see an estimate.";
@@ -38,6 +45,10 @@ function estimate() {
   const total = baseAmt + milesAmt + minutesAmt;
 
   $("fare").textContent = money(total);
+  $("fareRange").textContent =
+    "Typical range ±" + money(HOLDOUT_MAE) + " (hold-out MAE): " +
+    money(Math.max(0, total - HOLDOUT_MAE)) + " – " + money(total + HOLDOUT_MAE) +
+    (unit === "km" ? " · " + entered + " km = " + miles.toFixed(2) + " mi" : "");
   $("baseAmt").textContent = money(baseAmt);
   $("milesAmt").textContent = money(milesAmt);
   $("minutesAmt").textContent = money(minutesAmt);
@@ -61,20 +72,26 @@ function estimate() {
 
 /* Serverless mirror check: JS renders instantly; /api/fare (same
    coefficients) confirms. Any failure keeps the JS estimate, labelled. */
-let apiTimer = null, apiSeq = 0;
+let apiTimer = null, apiSeq = 0, apiAbort = null, lastVerifiedKey = "";
 function verifyWithApi(miles, minutes, localTotal) {
   const status = $("api-status");
   if (!status || !window.fetch) return;
+  const key = miles.toFixed(4) + "|" + minutes;
+  if (key === lastVerifiedKey) return; // same inputs: already verified, no new call
   const seq = ++apiSeq;
   clearTimeout(apiTimer);
   apiTimer = setTimeout(() => {
+    if (apiAbort) apiAbort.abort(); // cancel any stale in-flight check
+    apiAbort = typeof AbortController !== "undefined" ? new AbortController() : null;
     fetch("/api/fare", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ miles, minutes })
+      body: JSON.stringify({ miles, minutes }),
+      signal: apiAbort ? apiAbort.signal : undefined
     }).then((r) => r.json().then((b) => ({ ok: r.ok, body: b })))
       .then(({ ok, body }) => {
         if (seq !== apiSeq) return;
+        if (ok && body.ok) lastVerifiedKey = key;
         if (ok && body.ok && Math.abs(body.fare_usd - localTotal) < 0.015) {
           status.textContent = "✓ Verified by serverless /api/fare (same coefficients): " + money(body.fare_usd) + ".";
         } else if (ok && body.ok) {
@@ -85,8 +102,8 @@ function verifyWithApi(miles, minutes, localTotal) {
             ") — showing the local JS estimate.";
         }
       })
-      .catch(() => {
-        if (seq !== apiSeq) return;
+      .catch((err) => {
+        if (seq !== apiSeq || (err && err.name === "AbortError")) return;
         status.textContent = "API unavailable — showing local JS estimate (identical coefficients in model.json).";
       });
   }, 400);
@@ -94,11 +111,27 @@ function verifyWithApi(miles, minutes, localTotal) {
 
 $("miles").addEventListener("input", estimate);
 $("minutes").addEventListener("input", estimate);
-document.querySelectorAll(".presets button").forEach((btn) => {
+document.querySelectorAll(".presets button[data-miles]").forEach((btn) => {
   btn.addEventListener("click", () => {
+    setUnit("mi", false);
     $("miles").value = btn.dataset.miles;
     $("minutes").value = btn.dataset.minutes;
     estimate();
   });
 });
+function setUnit(next, convert) {
+  if (next === unit) return;
+  const input = $("miles");
+  const v = parseFloat(input.value);
+  if (convert && Number.isFinite(v)) {
+    input.value = (next === "km" ? v * KM_PER_MILE : v / KM_PER_MILE).toFixed(1);
+  }
+  unit = next;
+  $("unitLabel").textContent = next === "km" ? "kilometres" : "miles";
+  $("unitMi").setAttribute("aria-pressed", next === "mi" ? "true" : "false");
+  $("unitKm").setAttribute("aria-pressed", next === "km" ? "true" : "false");
+  input.max = next === "km" ? "161" : "100";
+}
+$("unitMi").addEventListener("click", () => { setUnit("mi", true); estimate(); });
+$("unitKm").addEventListener("click", () => { setUnit("km", true); estimate(); });
 estimate();
